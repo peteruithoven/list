@@ -108,10 +108,11 @@ impl LanguageServer for Backend {
         let mut actions = Vec::new();
 
         if !text::range_is_empty(&range) {
-            if let Some(selected_text) = text::slice_range(&document, &range) {
+            if let Some(expanded_range) = text::expand_range_to_full_lines(&document, &range) {
+                if let Some(selected_text) = text::slice_range(&document, &expanded_range) {
                 if let Some(action) = self.selection_action(
                     &uri,
-                    range.clone(),
+                    expanded_range.clone(),
                     &selected_text,
                     text::ListKind::Unordered,
                 ) {
@@ -120,12 +121,13 @@ impl LanguageServer for Backend {
 
                 if let Some(action) = self.selection_action(
                     &uri,
-                    range.clone(),
+                    expanded_range.clone(),
                     &selected_text,
                     text::ListKind::Numbered,
                 ) {
                     actions.push(action);
                 }
+            }
             }
         }
 

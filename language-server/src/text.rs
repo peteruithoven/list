@@ -64,6 +64,32 @@ pub fn slice_range(text: &str, range: &Range) -> Option<String> {
     text.get(start..end).map(ToString::to_string)
 }
 
+pub fn expand_range_to_full_lines(text: &str, range: &Range) -> Option<Range> {
+    let start_line = range.start.line;
+    let mut end_line = range.end.line;
+
+    if range.end.character == 0 && end_line > start_line {
+        end_line -= 1;
+    }
+
+    let end_line_text = line_text(text, end_line)?;
+
+    Some(Range {
+        start: Position {
+            line: start_line,
+            character: 0,
+        },
+        end: Position {
+            line: end_line,
+            character: end_line_text.encode_utf16().count() as u32,
+        },
+    })
+}
+
+fn line_text(text: &str, line: u32) -> Option<&str> {
+    text.lines().nth(line as usize)
+}
+
 fn split_lines_preserving_endings(text: &str) -> Vec<&str> {
     if text.is_empty() {
         return Vec::new();
@@ -151,7 +177,7 @@ fn offset_at(text: &str, position: Position) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{convert_selection_to_list, slice_range, ListKind};
+    use super::{convert_selection_to_list, expand_range_to_full_lines, slice_range, ListKind};
     use tower_lsp::lsp_types::{Position, Range};
 
     #[test]
@@ -202,5 +228,43 @@ mod tests {
         };
 
         assert_eq!(slice_range(text, &range).unwrap(), "pha\nbra");
+    }
+
+    #[test]
+    fn expands_partial_selection_to_full_touched_lines() {
+        let text = "alpha\nbravo\ncharlie\n";
+        let range = Range {
+            start: Position {
+                line: 0,
+                character: 2,
+            },
+            end: Position {
+                line: 1,
+                character: 3,
+            },
+        };
+
+        let expanded = expand_range_to_full_lines(text, &range).unwrap();
+
+        assert_eq!(slice_range(text, &expanded).unwrap(), "alpha\nbravo");
+    }
+
+    #[test]
+    fn does_not_expand_to_next_line_at_column_zero() {
+        let text = "alpha\nbravo\ncharlie\n";
+        let range = Range {
+            start: Position {
+                line: 0,
+                character: 2,
+            },
+            end: Position {
+                line: 1,
+                character: 0,
+            },
+        };
+
+        let expanded = expand_range_to_full_lines(text, &range).unwrap();
+
+        assert_eq!(slice_range(text, &expanded).unwrap(), "alpha");
     }
 }
