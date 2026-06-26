@@ -1,0 +1,10 @@
+id = "list-converter"
+name = "List Converter"
+version = "0.1.0"
+schema_version = 1
+authors = ["Peter Uithoven"]
+description = "Convert selected text into unordered or numbered lists in Markdown and Plain Text via code actions."
+
+[language_servers.list-language-server]
+name = "List Converter Language Server"
+languages = ["Markdown", "Plain Text"]

@@ -1,0 +1,3 @@
+target/
+language-server/target/
+extension.wasm
